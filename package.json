@@ -1,0 +1,43 @@
+{
+  "name": "monitor-github-actions",
+  "version": "1.0.0",
+  "description": "Automatic Monitoring for GitHub Actions",
+  "main": "index.js",
+  "scripts": {
+    "lint": "eslint .",
+    "prepare": "ncc build index.js -o dist --source-map --license licenses.txt",
+    "test": "jest",
+    "all": "npm run lint && npm run prepare && npm run test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/monitor-io/monitor-github-actions"
+  },
+  "keywords": [
+    "GitHub",
+    "Actions",
+    "Monitor",
+    "Monitor.io",
+    "Cronitor"
+  ],
+  "author": "Monitor.io (https://monitor.io)",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/monitor-io/monitor-github-actions/issues"
+  },
+  "homepage": "https://github.com/monitor-io/monitor-github-actions#readme",
+  "dependencies": {
+    "@actions/core": "^1.9.1",
+    "@actions/github": "^7.0.0",
+    "@monitorio/sdk": "^3.2.1"
+  },
+  "devDependencies": {
+    "@vercel/ncc": "^0.34.0",
+    "eslint": "^8.35.0",
+    "jest": "^30.5.2"
+  },
+  "overrides": {
+    "axios": "^1.20.0",
+    "undici": "^6.29.1"
+  }
+}

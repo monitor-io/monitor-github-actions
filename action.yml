@@ -1,0 +1,40 @@
+name: 'Monitor.io for GitHub Actions'
+description: 'Automatic monitoring and alerting for GitHub Actions workflows with Monitor.io'
+inputs:
+  event:
+    description: 'The latest workflow run event (forwarded from github.event)'
+    required: true
+  api_key:
+    description: 'Monitor.io API key used to sync monitor details and send telemetry (or set MONITORIO_API_KEY)'
+    required: false
+  cronitor_key:
+    description: 'Legacy alias for api_key (or set CRONITOR_API_KEY)'
+    required: false
+  github_token:
+    description: 'GitHub token used to relay workflow schedules and logs to Monitor.io'
+    required: false
+  group:
+    description: 'Optionally add this workflow monitor to a Monitor.io group'
+    required: false
+  cronitor_group:
+    description: 'Legacy alias for group'
+    required: false
+  notify:
+    description: 'Optionally specify a notification list or channel for alerts from this monitor'
+    required: false
+  cronitor_notify:
+    description: 'Legacy alias for notify'
+    required: false
+  key_format:
+    description: 'Monitor key format: "slugified" (default, gh-workflow-name) or "guid" (repo-id-workflow-id)'
+    required: false
+    default: 'slugified'
+  ingest_url:
+    description: 'Optional Monitor.io ingest URL override (defaults to https://ingest.monitor.io)'
+    required: false
+branding:
+  icon: 'activity'
+  color: 'green'
+runs:
+  using: 'node20'
+  main: 'dist/index.js'

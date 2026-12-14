@@ -1,0 +1,274 @@
+const core = require('@actions/core');
+const {
+  slugify,
+  extractSchedules,
+  getMonitorState,
+  getKey,
+  getGuidKey,
+  getSlugifiedKey,
+  resolveApiKey,
+  createClient,
+  run,
+} = require('./index');
+
+describe('slugify', () => {
+  it('converts spaces to hyphens', () => {
+    expect(slugify('Hello World')).toBe('hello-world');
+  });
+
+  it('removes special characters', () => {
+    expect(slugify('Deploy (Production)')).toBe('deploy-production');
+  });
+
+  it('collapses multiple hyphens', () => {
+    expect(slugify('Test -- Build')).toBe('test-build');
+  });
+
+  it('trims leading and trailing hyphens', () => {
+    expect(slugify('  --Test--  ')).toBe('test');
+  });
+
+  it('handles complex workflow names', () => {
+    expect(slugify('CI/CD Pipeline - Main Branch')).toBe('cicd-pipeline-main-branch');
+  });
+});
+
+describe('extractSchedules', () => {
+  it('extracts single cron schedule as array', () => {
+    const content = `
+name: Test Workflow
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+`;
+    expect(extractSchedules(content)).toEqual(['0 6 * * *']);
+  });
+
+  it('extracts multiple cron schedules', () => {
+    const content = `
+on:
+  schedule:
+    - cron: '0 6 * * *'
+    - cron: '0 18 * * *'
+    - cron: '0 0 * * 0'
+`;
+    expect(extractSchedules(content)).toEqual(['0 6 * * *', '0 18 * * *', '0 0 * * 0']);
+  });
+
+  it('handles double-quoted cron expressions', () => {
+    const content = `
+on:
+  schedule:
+    - cron: "30 5 * * 1-5"
+`;
+    expect(extractSchedules(content)).toEqual(['30 5 * * 1-5']);
+  });
+
+  it('returns null when no schedule is present', () => {
+    const content = `
+name: Test Workflow
+on:
+  push:
+    branches: [main]
+`;
+    expect(extractSchedules(content)).toBe(null);
+  });
+
+  it('returns null for empty content', () => {
+    expect(extractSchedules('')).toBe(null);
+  });
+
+  it('handles step values in cron', () => {
+    const content = `
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+`;
+    expect(extractSchedules(content)).toEqual(['*/15 * * * *']);
+  });
+
+  it('handles ranges and lists in cron', () => {
+    const content = `
+on:
+  schedule:
+    - cron: '0,30 9-17 * * 1-5'
+`;
+    expect(extractSchedules(content)).toEqual(['0,30 9-17 * * 1-5']);
+  });
+});
+
+describe('getMonitorState', () => {
+  it('returns "complete" for successful completion', () => {
+    const event = {
+      action: 'completed',
+      workflow_run: { conclusion: 'success' }
+    };
+    expect(getMonitorState(event)).toBe('complete');
+  });
+
+  it('returns "fail" for failed completion', () => {
+    const event = {
+      action: 'completed',
+      workflow_run: { conclusion: 'failure' }
+    };
+    expect(getMonitorState(event)).toBe('fail');
+  });
+
+  it('returns "run" for requested action', () => {
+    const event = {
+      action: 'requested',
+      workflow_run: {}
+    };
+    expect(getMonitorState(event)).toBe('run');
+  });
+
+  it('returns undefined for other actions', () => {
+    const event = {
+      action: 'in_progress',
+      workflow_run: {}
+    };
+    expect(getMonitorState(event)).toBeUndefined();
+  });
+});
+
+describe('getGuidKey', () => {
+  it('generates key from repository and workflow IDs', () => {
+    const event = {
+      repository: { id: 123456 },
+      workflow: { id: 789012 }
+    };
+    expect(getGuidKey(event)).toBe('123456-789012');
+  });
+});
+
+describe('getSlugifiedKey', () => {
+  it('generates key with gh- prefix and slugified name', () => {
+    const event = {
+      workflow: { name: 'Deploy Production' }
+    };
+    expect(getSlugifiedKey(event)).toBe('gh-deploy-production');
+  });
+
+  it('handles workflow names with special characters', () => {
+    const event = {
+      workflow: { name: 'CI/CD (Main)' }
+    };
+    expect(getSlugifiedKey(event)).toBe('gh-cicd-main');
+  });
+});
+
+describe('getKey', () => {
+  it('defaults to slugified format', () => {
+    const event = {
+      workflow: { name: 'Deploy Production' },
+      repository: { id: 123456 }
+    };
+    expect(getKey(event)).toBe('gh-deploy-production');
+  });
+});
+
+describe('resolveApiKey and createClient', () => {
+  const envBackup = { ...process.env };
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    process.env = { ...envBackup };
+  });
+
+  it('prefers api_key input over cronitor_key and env vars', () => {
+    process.env.MONITORIO_API_KEY = 'env-new';
+    process.env.CRONITOR_API_KEY = 'env-legacy';
+    jest.spyOn(core, 'getInput').mockImplementation((name) => {
+      if (name === 'api_key') return 'input-new';
+      if (name === 'cronitor_key') return 'input-legacy';
+      return '';
+    });
+    expect(resolveApiKey()).toBe('input-new');
+  });
+
+  it('falls back through cronitor_key, MONITORIO_API_KEY, CRONITOR_API_KEY', () => {
+    process.env.MONITORIO_API_KEY = 'env-new';
+    process.env.CRONITOR_API_KEY = 'env-legacy';
+    jest.spyOn(core, 'getInput').mockImplementation((name) => {
+      if (name === 'cronitor_key') return 'input-legacy';
+      return '';
+    });
+    expect(resolveApiKey()).toBe('input-legacy');
+
+    jest.spyOn(core, 'getInput').mockReturnValue('');
+    expect(resolveApiKey()).toBe('env-new');
+
+    delete process.env.MONITORIO_API_KEY;
+    expect(resolveApiKey()).toBe('env-legacy');
+  });
+
+  it('configures @monitorio/sdk client with ingest.monitor.io and monitor.io defaults', () => {
+    jest.spyOn(core, 'getInput').mockReturnValue('');
+    const client = createClient('test-api-key');
+    expect(client._api.pingUrl('my-key')).toBe('https://ingest.monitor.io/ping/test-api-key/my-key');
+    expect(client._api.monitorUrl()).toBe('https://monitor.io/api/monitors');
+  });
+
+  it('supports custom ingest_url override', () => {
+    jest.spyOn(core, 'getInput').mockImplementation((name) => (
+      name === 'ingest_url' ? 'https://eu.ingest.monitor.io' : ''
+    ));
+    const client = createClient('test-api-key');
+    expect(client._api.pingUrl('my-key')).toBe('https://eu.ingest.monitor.io/ping/test-api-key/my-key');
+  });
+});
+
+describe('run', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('syncs workflow details and sends telemetry with group/notify aliases', async () => {
+    const event = {
+      action: 'completed',
+      repository: { id: 100, full_name: 'monitor-io/demo' },
+      workflow: { id: 200, name: 'Nightly Sync', html_url: 'https://github.com/monitor-io/demo/actions/workflows/nightly.yml' },
+      workflow_run: { id: 300, conclusion: 'success', html_url: 'https://github.com/monitor-io/demo/actions/runs/300' },
+    };
+
+    jest.spyOn(core, 'getInput').mockImplementation((name) => {
+      const inputs = {
+        event: JSON.stringify(event),
+        api_key: 'secret-key',
+        cronitor_group: 'ci-jobs',
+        cronitor_notify: 'ops-alerts',
+      };
+      return inputs[name] || '';
+    });
+    jest.spyOn(core, 'info').mockImplementation(() => {});
+    jest.spyOn(core, 'debug').mockImplementation(() => {});
+    const setSecretSpy = jest.spyOn(core, 'setSecret').mockImplementation(() => {});
+
+    const putSpy = jest.fn().mockResolvedValue({ key: 'gh-nightly-sync' });
+    const pingSpy = jest.fn().mockResolvedValue(true);
+    function FakeMonitor(key) {
+      this.key = key;
+      this.ping = pingSpy;
+    }
+    FakeMonitor.put = putSpy;
+
+    const result = await run({ Monitor: FakeMonitor });
+
+    expect(setSecretSpy).toHaveBeenCalledWith('secret-key');
+    expect(putSpy).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'job',
+      platform: 'github actions',
+      name: 'Nightly Sync',
+      key: 'gh-nightly-sync',
+      group: 'ci-jobs',
+      notify: ['ops-alerts'],
+    }));
+    expect(pingSpy).toHaveBeenCalledWith({
+      state: 'complete',
+      series: 300,
+      message: undefined,
+    });
+    expect(result).toBe(true);
+  });
+});
