@@ -1,6 +1,16 @@
+<p>
+  <a href="https://monitor.io">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.cronitor.io/static/img/monitorio-logo-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://cdn.cronitor.io/static/img/monitorio-logo-light.svg">
+      <img alt="Monitor.io" src="https://cdn.cronitor.io/static/img/monitorio-logo-light.svg" width="222" height="28">
+    </picture>
+  </a>
+</p>
+
 # Monitor.io for GitHub Actions
 
-Automatically monitor your GitHub Actions workflows using [Monitor.io](https://monitor.io).
+[Monitor.io](https://monitor.io/) is production monitoring for developers and their agents — error tracking, cron and background job monitoring, uptime checks, heartbeats, web analytics, and status pages in one tool. Use this GitHub Action to automatically monitor your GitHub Actions workflows.
 
 When a workflow is created or runs, Monitor.io will:
 
