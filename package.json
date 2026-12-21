@@ -29,7 +29,7 @@
   "dependencies": {
     "@actions/core": "^1.9.1",
     "@actions/github": "^7.0.0",
-    "@monitorio/sdk": "^3.2.1"
+    "@monitorio/sdk": "^3.4.0"
   },
   "devDependencies": {
     "@vercel/ncc": "^0.34.0",
