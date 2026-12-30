@@ -1,6 +1,19 @@
 # Changelog
 
-## [1.1.0] - Unreleased
+## [1.1.1] - 2026-12-29
+
+### Changed
+
+- Updated runtime target to `node24` in `action.yml` and Node 24 in CI workflows to meet dependency engine requirements.
+- Updated dependencies:
+  - `@actions/core` to `3.0.1`
+  - `@actions/github` to `9.1.1`
+  - `@monitorio/sdk` to `3.4.0`
+  - `@vercel/ncc` to `0.45.1`
+  - `eslint` to `10.17.0` (migrated to ESLint flat config)
+  - `actions/checkout`, `actions/setup-node`, and `actions/upload-artifact` to `v7` in CI workflows
+
+## [1.1.0] - 2026-12-29
 
 ### Changed
 

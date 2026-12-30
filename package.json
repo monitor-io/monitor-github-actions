@@ -1,12 +1,13 @@
 {
   "name": "monitor-github-actions",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Automatic Monitoring for GitHub Actions",
   "main": "index.js",
+  "type": "module",
   "scripts": {
     "lint": "eslint .",
-    "prepare": "ncc build index.js -o dist --source-map --license licenses.txt",
-    "test": "jest",
+    "prepare": "node scripts/build.js",
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "all": "npm run lint && npm run prepare && npm run test"
   },
   "repository": {
@@ -27,13 +28,15 @@
   },
   "homepage": "https://github.com/monitor-io/monitor-github-actions#readme",
   "dependencies": {
-    "@actions/core": "^1.9.1",
-    "@actions/github": "^7.0.0",
-    "@monitorio/sdk": "^3.2.1"
+    "@actions/core": "^3.0.1",
+    "@actions/github": "^9.1.1",
+    "@monitorio/sdk": "^3.4.0"
   },
   "devDependencies": {
-    "@vercel/ncc": "^0.34.0",
-    "eslint": "^8.35.0",
+    "@eslint/js": "^10.0.1",
+    "@vercel/ncc": "^0.45.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "jest": "^30.5.2"
   },
   "overrides": {

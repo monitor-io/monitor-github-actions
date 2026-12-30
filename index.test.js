@@ -1,4 +1,16 @@
-const core = require('@actions/core');
+import { jest } from '@jest/globals';
+
+const actualCore = await import('@actions/core');
+const core = {
+  ...actualCore,
+  getInput: jest.fn(actualCore.getInput),
+  info: jest.fn(actualCore.info),
+  debug: jest.fn(actualCore.debug),
+  setSecret: jest.fn(actualCore.setSecret),
+};
+
+jest.unstable_mockModule('@actions/core', () => core);
+
 const {
   slugify,
   extractSchedules,
@@ -9,7 +21,14 @@ const {
   resolveApiKey,
   createClient,
   run,
-} = require('./index');
+} = await import('./index.js');
+
+function resetCoreMocks() {
+  core.getInput.mockReset().mockImplementation(actualCore.getInput);
+  core.info.mockReset().mockImplementation(actualCore.info);
+  core.debug.mockReset().mockImplementation(actualCore.debug);
+  core.setSecret.mockReset().mockImplementation(actualCore.setSecret);
+}
 
 describe('slugify', () => {
   it('converts spaces to hyphens', () => {
@@ -189,7 +208,7 @@ describe('getSlugifiedKey', () => {
 
 describe('getKey', () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    resetCoreMocks();
   });
 
   it('defaults to slugified format with owner and repository', () => {
@@ -201,7 +220,7 @@ describe('getKey', () => {
   });
 
   it('supports slugified-workflow legacy format', () => {
-    jest.spyOn(core, 'getInput').mockImplementation((name) => (
+    core.getInput.mockImplementation((name) => (
       name === 'key_format' ? 'slugified-workflow' : ''
     ));
     const event = {
@@ -216,14 +235,14 @@ describe('resolveApiKey and createClient', () => {
   const envBackup = { ...process.env };
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    resetCoreMocks();
     process.env = { ...envBackup };
   });
 
   it('prefers api_key input over cronitor_key and env vars', () => {
     process.env.MONITORIO_API_KEY = 'env-new';
     process.env.CRONITOR_API_KEY = 'env-legacy';
-    jest.spyOn(core, 'getInput').mockImplementation((name) => {
+    core.getInput.mockImplementation((name) => {
       if (name === 'api_key') return 'input-new';
       if (name === 'cronitor_key') return 'input-legacy';
       return '';
@@ -234,13 +253,13 @@ describe('resolveApiKey and createClient', () => {
   it('falls back through cronitor_key, MONITORIO_API_KEY, CRONITOR_API_KEY', () => {
     process.env.MONITORIO_API_KEY = 'env-new';
     process.env.CRONITOR_API_KEY = 'env-legacy';
-    jest.spyOn(core, 'getInput').mockImplementation((name) => {
+    core.getInput.mockImplementation((name) => {
       if (name === 'cronitor_key') return 'input-legacy';
       return '';
     });
     expect(resolveApiKey()).toBe('input-legacy');
 
-    jest.spyOn(core, 'getInput').mockReturnValue('');
+    core.getInput.mockReturnValue('');
     expect(resolveApiKey()).toBe('env-new');
 
     delete process.env.MONITORIO_API_KEY;
@@ -248,14 +267,14 @@ describe('resolveApiKey and createClient', () => {
   });
 
   it('configures @monitorio/sdk client with ingest.monitor.io and monitor.io defaults', () => {
-    jest.spyOn(core, 'getInput').mockReturnValue('');
+    core.getInput.mockReturnValue('');
     const client = createClient('test-api-key');
     expect(client._api.pingUrl('my-key')).toBe('https://ingest.monitor.io/ping/test-api-key/my-key');
     expect(client._api.monitorUrl()).toBe('https://monitor.io/api/monitors');
   });
 
   it('supports custom ingest_url override', () => {
-    jest.spyOn(core, 'getInput').mockImplementation((name) => (
+    core.getInput.mockImplementation((name) => (
       name === 'ingest_url' ? 'https://eu.ingest.monitor.io' : ''
     ));
     const client = createClient('test-api-key');
@@ -265,7 +284,7 @@ describe('resolveApiKey and createClient', () => {
 
 describe('run', () => {
   afterEach(() => {
-    jest.restoreAllMocks();
+    resetCoreMocks();
   });
 
   it('syncs workflow details and sends telemetry with group/notify aliases', async () => {
@@ -276,7 +295,7 @@ describe('run', () => {
       workflow_run: { id: 300, conclusion: 'success', html_url: 'https://github.com/monitor-io/demo/actions/runs/300' },
     };
 
-    jest.spyOn(core, 'getInput').mockImplementation((name) => {
+    core.getInput.mockImplementation((name) => {
       const inputs = {
         event: JSON.stringify(event),
         api_key: 'secret-key',
@@ -285,9 +304,9 @@ describe('run', () => {
       };
       return inputs[name] || '';
     });
-    jest.spyOn(core, 'info').mockImplementation(() => {});
-    jest.spyOn(core, 'debug').mockImplementation(() => {});
-    const setSecretSpy = jest.spyOn(core, 'setSecret').mockImplementation(() => {});
+    core.info.mockImplementation(() => {});
+    core.debug.mockImplementation(() => {});
+    core.setSecret.mockImplementation(() => {});
 
     const putSpy = jest.fn().mockResolvedValue({ key: 'gh-monitor-io-demo-nightly-sync' });
     const pingSpy = jest.fn().mockResolvedValue(true);
@@ -299,7 +318,7 @@ describe('run', () => {
 
     const result = await run({ Monitor: FakeMonitor });
 
-    expect(setSecretSpy).toHaveBeenCalledWith('secret-key');
+    expect(core.setSecret).toHaveBeenCalledWith('secret-key');
     expect(putSpy).toHaveBeenCalledWith(expect.objectContaining({
       type: 'job',
       platform: 'github actions',

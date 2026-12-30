@@ -1,7 +1,9 @@
-const crypto = require('crypto');
-const core = require('@actions/core');
-const github = require('@actions/github');
-const monitorioSdk = require('@monitorio/sdk');
+import crypto from 'crypto';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+import * as core from '@actions/core';
+import * as github from '@actions/github';
+import monitorioSdk from '@monitorio/sdk';
 
 const MAX_KEY_LENGTH = 100;
 const KEY_HASH_LENGTH = 8;
@@ -255,11 +257,18 @@ function getKey(event) {
   return getSlugifiedKey(event);
 }
 
-if (require.main === module) {
+function isMainModule() {
+  if (!process.argv[1] || !fs.existsSync(process.argv[1])) {
+    return false;
+  }
+  return fs.realpathSync(fileURLToPath(import.meta.url)) === fs.realpathSync(process.argv[1]);
+}
+
+if (isMainModule()) {
   run();
 }
 
-module.exports = {
+export {
   slugify,
   extractSchedules,
   getMonitorState,
