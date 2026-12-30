@@ -4,7 +4,7 @@
 
 ### Changed
 
-- Updated runtime target to `node24` in `action.yml` and Node 24 in CI workflows to meet dependency engine requirements.
+- Updated runtime target to `node24` in `action.yml` and Node 24 in CI workflows to meet dependency engine requirements. Self-hosted runners must be v2.327.0 or newer.
 - Updated dependencies:
   - `@actions/core` to `3.0.1`
   - `@actions/github` to `9.1.1`
