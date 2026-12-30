@@ -51,10 +51,24 @@ jobs:
 | `github_token` | No | GitHub token (`${{ secrets.GITHUB_TOKEN }}`) used to read workflow `schedule` definitions. |
 | `group` | No | Optional Monitor.io group key. Also accepts `cronitor_group`. |
 | `notify` | No | Optional notification list key for alerts. Also accepts `cronitor_notify`. |
-| `key_format` | No | `slugified` (default, `gh-<workflow-name>`) or `guid` (`<repo-id>-<workflow-id>`). |
+| `key_format` | No | `slugified` (default, `gh-<owner>-<repo>-<workflow>`), `slugified-workflow` (legacy, `gh-<workflow>`), or `guid` (`<repo-id>-<workflow-id>`). |
 | `ingest_url` | No | Optional telemetry ingest URL override (defaults to `https://ingest.monitor.io`). |
 
 \* Either `api_key` (or `cronitor_key`) input or `MONITORIO_API_KEY` / `CRONITOR_API_KEY` environment variable must be provided.
+
+### Upgrading to 1.1.0
+
+Starting in `1.1.0`, the default `slugified` key format includes the repository owner and name (`gh-<owner>-<repo>-<workflow>`, e.g. `gh-acme-api-ci`) so workflows with the same name in different repositories report to separate monitors. Existing users will see new monitors created under the updated keys, and old monitors can be deleted once no longer needed.
+
+To keep the previous workflow-only keys (`gh-<workflow>`), set `key_format: slugified-workflow`:
+
+```yaml
+- uses: monitor-io/monitor-github-actions@v1
+  with:
+    event: ${{ toJson(github.event) }}
+    api_key: ${{ secrets.MONITORIO_API_KEY }}
+    key_format: slugified-workflow
+```
 
 ### Migrating from `cronitorio/monitor-github-actions`
 

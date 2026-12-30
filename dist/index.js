@@ -231,6 +231,11 @@ function getGuidKey(event) {
 }
 
 function getSlugifiedKey(event) {
+  const [owner, repo] = event.repository.full_name.split('/');
+  return `gh-${slugify(owner)}-${slugify(repo)}-${slugify(event.workflow.name)}`;
+}
+
+function getSlugifiedWorkflowKey(event) {
   return `gh-${slugify(event.workflow.name)}`;
 }
 
@@ -238,6 +243,9 @@ function getKey(event) {
   const keyFormat = core.getInput('key_format') || 'slugified';
   if (keyFormat === 'guid') {
     return getGuidKey(event);
+  }
+  if (keyFormat === 'slugified-workflow') {
+    return getSlugifiedWorkflowKey(event);
   }
   return getSlugifiedKey(event);
 }
@@ -253,6 +261,7 @@ module.exports = {
   getKey,
   getGuidKey,
   getSlugifiedKey,
+  getSlugifiedWorkflowKey,
   resolveApiKey,
   resolveIngestUrl,
   createClient,
