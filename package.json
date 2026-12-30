@@ -27,7 +27,7 @@
   },
   "homepage": "https://github.com/monitor-io/monitor-github-actions#readme",
   "dependencies": {
-    "@actions/core": "^1.9.1",
+    "@actions/core": "^3.0.1",
     "@actions/github": "^7.0.0",
     "@monitorio/sdk": "^3.2.1"
   },
