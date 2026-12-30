@@ -4,9 +4,13 @@ require('./sourcemap-register.js');/******/ (() => { // webpackBootstrap
 /***/ 2932:
 /***/ ((module, __unused_webpack_exports, __nccwpck_require__) => {
 
+const crypto = __nccwpck_require__(6113);
 const core = __nccwpck_require__(2186);
 const github = __nccwpck_require__(5438);
 const monitorioSdk = __nccwpck_require__(9621);
+
+const MAX_KEY_LENGTH = 100;
+const KEY_HASH_LENGTH = 8;
 
 function resolveApiKey() {
   return (
@@ -232,7 +236,14 @@ function getGuidKey(event) {
 
 function getSlugifiedKey(event) {
   const [owner, repo] = event.repository.full_name.split('/');
-  return `gh-${slugify(owner)}-${slugify(repo)}-${slugify(event.workflow.name)}`;
+  const key = `gh-${slugify(owner)}-${slugify(repo)}-${slugify(event.workflow.name)}`;
+  if (key.length <= MAX_KEY_LENGTH) {
+    return key;
+  }
+
+  const hash = crypto.createHash('sha256').update(key).digest('hex').slice(0, KEY_HASH_LENGTH);
+  const prefix = key.slice(0, MAX_KEY_LENGTH - KEY_HASH_LENGTH - 1).replace(/-+$/, '');
+  return `${prefix}-${hash}`;
 }
 
 function getSlugifiedWorkflowKey(event) {

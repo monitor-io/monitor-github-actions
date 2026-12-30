@@ -164,6 +164,27 @@ describe('getSlugifiedKey', () => {
     expect(getSlugifiedKey(webEvent)).toBe('gh-acme-web-ci');
     expect(getSlugifiedKey(apiEvent)).not.toBe(getSlugifiedKey(webEvent));
   });
+
+  it('shortens keys over 100 characters with a deterministic hash suffix', () => {
+    const first = getSlugifiedKey({
+      repository: { full_name: 'open-telemetry/opentelemetry-java-instrumentation' },
+      workflow: { name: 'PR build Security Manager test app images for smoke tests' }
+    });
+    const second = getSlugifiedKey({
+      repository: { full_name: 'open-telemetry/opentelemetry-java-instrumentation' },
+      workflow: { name: 'PR build Security Manager test app images for smoke tests v2' }
+    });
+
+    expect(first.length).toBeLessThanOrEqual(100);
+    expect(second.length).toBeLessThanOrEqual(100);
+    expect(first).toMatch(/^gh-open-telemetry-opentelemetry-java-instrumentation-[a-z0-9-]+-[0-9a-f]{8}$/);
+    expect(first).not.toContain('--');
+    expect(first).toBe(getSlugifiedKey({
+      repository: { full_name: 'open-telemetry/opentelemetry-java-instrumentation' },
+      workflow: { name: 'PR build Security Manager test app images for smoke tests' }
+    }));
+    expect(first).not.toBe(second);
+  });
 });
 
 describe('getKey', () => {

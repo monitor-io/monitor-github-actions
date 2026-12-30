@@ -58,7 +58,7 @@ jobs:
 
 ### Upgrading to 1.1.0
 
-Starting in `1.1.0`, the default `slugified` key format includes the repository owner and name (`gh-<owner>-<repo>-<workflow>`, e.g. `gh-acme-api-ci`) so workflows with the same name in different repositories report to separate monitors. Existing users will see new monitors created under the updated keys, and old monitors can be deleted once no longer needed.
+Starting in `1.1.0`, the default `slugified` key format includes the repository owner and name (`gh-<owner>-<repo>-<workflow>`, e.g. `gh-acme-api-ci`) so workflows with the same name in different repositories report to separate monitors. Keys longer than 100 characters are shortened with a deterministic hash suffix. Existing users will see new monitors created under the updated keys, and old monitors can be deleted once no longer needed.
 
 To keep the previous workflow-only keys (`gh-<workflow>`), set `key_format: slugified-workflow`:
 

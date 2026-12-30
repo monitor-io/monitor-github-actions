@@ -1,6 +1,10 @@
+const crypto = require('crypto');
 const core = require('@actions/core');
 const github = require('@actions/github');
 const monitorioSdk = require('@monitorio/sdk');
+
+const MAX_KEY_LENGTH = 100;
+const KEY_HASH_LENGTH = 8;
 
 function resolveApiKey() {
   return (
@@ -226,7 +230,14 @@ function getGuidKey(event) {
 
 function getSlugifiedKey(event) {
   const [owner, repo] = event.repository.full_name.split('/');
-  return `gh-${slugify(owner)}-${slugify(repo)}-${slugify(event.workflow.name)}`;
+  const key = `gh-${slugify(owner)}-${slugify(repo)}-${slugify(event.workflow.name)}`;
+  if (key.length <= MAX_KEY_LENGTH) {
+    return key;
+  }
+
+  const hash = crypto.createHash('sha256').update(key).digest('hex').slice(0, KEY_HASH_LENGTH);
+  const prefix = key.slice(0, MAX_KEY_LENGTH - KEY_HASH_LENGTH - 1).replace(/-+$/, '');
+  return `${prefix}-${hash}`;
 }
 
 function getSlugifiedWorkflowKey(event) {
